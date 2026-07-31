@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Preflop Master Charts — One per Seat · Live 1/3, 100bb</title>
+<style>
+  :root{
+    --felt-deep:#0e241a;
+    --felt:#16352a;
+    --felt-line:#234b3b;
+    --fold:#1d4032;
+    --fold-text:#5f8272;
+    --raise:#c9372e;
+    --raise-hi:#e04a3f;
+    --raise-text:#fdf3e7;
+    --call:#d9a441;
+    --call-hi:#e5b45c;
+    --call-text:#2b1f05;
+    --open:#2e9e60;
+    --open-hi:#3cb372;
+    --open-text:#eafff2;
+    --cream:#f0e7d4;
+    --cream-dim:#c9bfa8;
+    --gold:#d9a441;
+    --gold-deep:#a97a24;
+    --mono:ui-monospace,"SF Mono","Cascadia Mono","JetBrains Mono",Menlo,Consolas,monospace;
+    --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--felt-deep)}
+  body{
+    font-family:var(--sans);color:var(--cream);
+    min-height:100vh;padding:20px 14px 48px;
+    background:
+      radial-gradient(1200px 600px at 50% -10%, #1b4433 0%, transparent 60%),
+      var(--felt-deep);
+  }
+  .wrap{max-width:820px;margin:0 auto}
+
+  header{text-align:center;margin-bottom:16px}
+  .eyebrow{
+    font-family:var(--mono);font-size:11px;letter-spacing:.28em;
+    color:var(--gold);text-transform:uppercase;margin-bottom:6px;
+  }
+  h1{font-size:clamp(22px,4.6vw,32px);font-weight:800;letter-spacing:-.01em}
+  h1 .thin{font-weight:300;color:var(--cream-dim)}
+  .sub{font-size:13px;color:var(--cream-dim);margin-top:6px}
+
+  .pills{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}
+  .pill{
+    font-family:var(--mono);font-size:12.5px;font-weight:700;letter-spacing:.02em;
+    background:var(--felt);color:var(--cream-dim);
+    border:1.5px solid var(--felt-line);border-radius:999px;
+    padding:7px 13px;cursor:pointer;transition:all .15s;
+  }
+  .pill:hover{border-color:var(--gold);color:var(--cream)}
+  .pill.active{background:var(--gold);border-color:var(--gold-deep);color:#241a05}
+  .pill:focus-visible{outline:2px solid var(--cream);outline-offset:2px}
+
+  .card{
+    background:var(--felt);
+    border:1px solid var(--felt-line);
+    border-radius:14px;
+    padding:16px 14px 18px;
+    margin-top:14px;
+    box-shadow:0 12px 40px rgba(0,0,0,.35);
+  }
+  .card-head{
+    display:flex;align-items:baseline;justify-content:space-between;
+    gap:10px;flex-wrap:wrap;margin-bottom:12px;
+  }
+  .pos-name{font-size:clamp(17px,3.2vw,22px);font-weight:800;letter-spacing:.01em}
+  .pos-name small{display:block;font-weight:400;color:var(--cream-dim);font-size:.6em;margin-top:3px}
+  .pos-pct{
+    font-family:var(--mono);font-size:12.5px;color:var(--gold);
+    border:1px solid var(--gold-deep);border-radius:6px;padding:3px 8px;white-space:nowrap;
+  }
+
+  .grid{display:grid;grid-template-columns:repeat(13,1fr);gap:2px}
+  .cell{
+    aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;
+    font-family:var(--mono);font-weight:600;
+    font-size:clamp(6.5px,1.55vw,12.5px);
+    border-radius:3px;user-select:none;
+  }
+  .cell.tb{background:var(--raise);color:var(--raise-text)}
+  .cell.tb.pair{background:var(--raise-hi)}
+  .cell.call{background:var(--call);color:var(--call-text)}
+  .cell.call.pair{background:var(--call-hi)}
+  .cell.open{background:var(--open);color:var(--open-text)}
+  .cell.open.pair{background:var(--open-hi)}
+  .cell.fold{background:var(--fold);color:var(--fold-text)}
+
+  .legend{
+    display:flex;gap:12px;justify-content:center;margin-top:14px;flex-wrap:wrap;
+    font-family:var(--mono);font-size:11px;color:var(--cream-dim);
+  }
+  .legend span{display:flex;align-items:center;gap:5px}
+  .sw{width:12px;height:12px;border-radius:3px;display:inline-block;flex:0 0 auto}
+  .sw.r{background:var(--raise)}
+  .sw.c{background:var(--call)}
+  .sw.o{background:var(--open)}
+  .sw.f{background:var(--fold)}
+
+  .stats{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  .stat{position:relative;height:32px;border-radius:7px;overflow:hidden;background:var(--fold)}
+  .stat .fill{position:absolute;inset:0;width:0;transition:width .45s ease}
+  .stat.open-bar .fill{background:var(--open)}
+  .stat.tb-bar .fill{background:var(--raise)}
+  .stat.call-bar .fill{background:var(--gold-deep)}
+  .stat .lbl{
+    position:relative;z-index:1;height:100%;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:0 12px;font-family:var(--mono);font-size:11.5px;font-weight:700;
+  }
+  .stat .lbl .r{font-weight:400;color:var(--cream-dim)}
+  .stat.open-bar .lbl{color:var(--open-text)}
+  .stat.tb-bar .lbl{color:var(--raise-text)}
+  .stat.call-bar .lbl{color:var(--cream)}
+
+  .note{
+    margin-top:14px;border-top:1px dashed var(--felt-line);padding-top:12px;
+    display:grid;gap:8px;
+  }
+  .note-row{display:flex;gap:10px;align-items:baseline}
+  .tag{
+    flex:0 0 auto;font-family:var(--mono);font-size:10px;font-weight:800;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--gold);
+    padding-top:2px;min-width:64px;
+  }
+  .note-row p{font-size:13.5px;line-height:1.45;color:var(--cream)}
+  .note-row p b{color:var(--gold)}
+
+  .global-note{
+    margin-top:18px;text-align:center;font-size:12px;color:var(--cream-dim);line-height:1.6;
+  }
+  .global-note b{color:var(--gold);font-family:var(--mono);font-weight:700}
+
+  @media (prefers-reduced-motion: reduce){ .stat .fill{transition:none} }
+  @media (max-width:420px){ .grid{gap:1.5px} .cell{border-radius:2px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Live 1/3 &nbsp;&middot;&nbsp; 9-Handed &nbsp;&middot;&nbsp; 100bb</div>
+    <h1>Preflop Master <span class="thin">/ one chart per seat</span></h1>
+    <div class="sub">Green: open when folded to you. Red / gold: 3-bet / call when someone raised.</div>
+  </header>
+
+  <div class="pills" id="pills" role="tablist"></div>
+
+  <section class="card" aria-live="polite">
+    <div class="card-head">
+      <div class="pos-name" id="posName"></div>
+      <div class="pos-pct" id="posPct"></div>
+    </div>
+    <div class="grid" id="grid"></div>
+
+    <div class="legend">
+      <span><i class="sw o"></i>open (fold vs raise)</span>
+      <span><i class="sw r"></i>3-bet (opens too)</span>
+      <span><i class="sw c"></i>call vs raise (opens too)</span>
+      <span><i class="sw f"></i>fold</span>
+    </div>
+
+    <div class="stats">
+      <div class="stat open-bar"><div class="fill" id="openFill"></div>
+        <div class="lbl"><span>OPEN · unopened pot</span><span class="r" id="openStat"></span></div></div>
+      <div class="stat tb-bar"><div class="fill" id="tbFill"></div>
+        <div class="lbl"><span>3-BET · vs a raise</span><span class="r" id="tbStat"></span></div></div>
+      <div class="stat call-bar"><div class="fill" id="callFill"></div>
+        <div class="lbl"><span>CALL · vs a raise</span><span class="r" id="callStat"></span></div></div>
+    </div>
+
+    <div class="note">
+      <div class="note-row"><span class="tag">Sizing</span><p id="sizing"></p></div>
+      <div class="note-row"><span class="tag">Adjust</span><p id="tip"></p></div>
+    </div>
+  </section>
+
+  <p class="global-note">
+    Opens: <b>$12–15 + $3 per limper</b>, never limp. 3-bet: <b>3–3.5&times; IP</b> · <b>4–4.5&times; OOP</b> · squeeze <b>+1&times; per caller</b>.<br>
+    Got 3-bet after opening? 4-bet <b>QQ+/AK</b> (EP open: <b>KK+</b>) to <b>~2.5&times;</b>; call pairs &amp; big suited hands in position; no bluff 4-bets at 1/3.
+  </p>
+</div>
+
+<script>
+(function(){
+  const RANKS = ["A","K","Q","J","T","9","8","7","6","5","4","3","2"];
+  const IDX = Object.fromEntries(RANKS.map((r,i)=>[r,i]));
+
+  function expand(tokens){
+    const out = new Set();
+    for(const t of tokens){
+      const plus = t.endsWith("+");
+      const core = plus ? t.slice(0,-1) : t;
+      const a = core[0], b = core[1], suf = core[2] || "";
+      if(a === b){
+        let i = IDX[a];
+        do{ out.add(RANKS[i]+RANKS[i]); i--; } while(plus && i >= 0);
+      }else{
+        let j = IDX[b];
+        const stop = IDX[a] + 1;
+        do{ out.add(a + RANKS[j] + suf); j--; } while(plus && j >= stop);
+      }
+    }
+    return out;
+  }
+
+  const TIGHT_TB = ["QQ+","AKs","AKo","AQs"];
+  const TIGHT_CALL = ["JJ","TT","99","88"];
+
+  const SEATS = [
+    { id:"UTG", label:"UTG", title:"Under the Gun · first to act",
+      open:["77+","ATs+","KTs+","QJs","JTs","AJo+","KQo"],
+      tb:[], call:[],
+      sizing:"Open to <b>$12 (4bb)</b>.",
+      tip:"First to act, so there's no raise to face — green and fold only. Tightest range at the table: seven players still behind you." },
+    { id:"UTG1", label:"UTG+1", title:"Facing a UTG raise, or opening",
+      open:["77+","A9s+","KTs+","QTs+","JTs","T9s","AJo+","KQo"],
+      tb:TIGHT_TB, call:TIGHT_CALL,
+      sizing:"Open <b>$12</b>. 3-bet <b>3&times; the open</b>.",
+      tip:"A UTG open in a live game is a monster — red stays QQ+/AK/AQs, gold pairs set-mine only if you both have ~$225+ behind (15&times; rule)." },
+    { id:"MP", label:"MP", title:"Facing an EP raise, or opening",
+      open:["66+","A8s+","K9s+","QTs+","JTs","T9s","AJo+","KJo+"],
+      tb:TIGHT_TB, call:TIGHT_CALL,
+      sizing:"Open <b>$12</b>. 3-bet <b>3&times; the open</b>.",
+      tip:"Same discipline as UTG+1 vs a raise. Your green widens a notch (66, A8s, KJo) — that's the only difference." },
+    { id:"LJ", label:"LJ", title:"Facing an earlier raise, or opening",
+      open:["55+","A8s+","A5s","A4s","K8s+","Q9s+","J9s+","T9s","ATo+","KJo+","QJo"],
+      tb:TIGHT_TB, call:TIGHT_CALL,
+      sizing:"Open <b>$12–15</b>. 3-bet <b>3&times; the open</b>.",
+      tip:"This seat maps to a 6-max “UTG” chart. A5s/A4s enter before A7s/A6s — wheel and blocker value beats kicker value." },
+    { id:"HJ", label:"HJ", title:"Facing an earlier raise, or opening",
+      open:["44+","A2s+","K6s+","Q9s+","J9s+","T8s+","98s","87s","ATo+","KTo+","QTo+","JTo"],
+      tb:TIGHT_TB, call:TIGHT_CALL,
+      sizing:"Open <b>$12–15</b>. 3-bet <b>3&times; the open</b>.",
+      tip:"All suited aces open from here on. Vs a raise you're still tight — most of your green folds without regret when someone opens in front." },
+    { id:"CO", label:"CO", title:"Facing an earlier raise, or opening",
+      open:["22+","A2s+","K4s+","Q6s+","J8s+","T7s+","97s+","87s","76s","65s","A9o+","KTo+","QTo+","JTo"],
+      tb:TIGHT_TB,
+      call:["JJ","TT","99","88","77","AJs","ATs","KQs","AQo","JTs","T9s"],
+      sizing:"Open <b>$15 (5bb)</b>. 3-bet <b>3&times; the open</b>.",
+      tip:"Gold widens: with three players behind, flatting suited broadways and pairs in position prints at a passive table. Vs a tight UTG open, trim gold back to pairs only." },
+    { id:"BTN", label:"BTN", title:"Facing any raise, or opening — you close position",
+      open:["22+","A2s+","K2s+","Q3s+","J5s+","T6s+","96s+","85s+","75s+","64s+","54s","43s","A2o+","K9o+","Q9o+","J9o+","T8o+","98o"],
+      tb:["JJ+","AQs+","AQo+"],
+      call:["22+","ATs+","A5s","KTs+","QTs+","JTs","T9s","98s","87s","AJo","KQo"],
+      sizing:"Open <b>$15</b>. 3-bet <b>3–3.5&times; the open</b>.",
+      tip:"Best seat: widest green AND widest gold — every pair set-mines because live openers stack off with overpairs. Vs an EP open, shrink red to QQ+/AK and drop AJo/KQo from gold." },
+    { id:"SB", label:"SB", title:"Facing any raise, or opening — no calling range",
+      open:["22+","A2s+","K4s+","Q6s+","J7s+","T7s+","97s+","86s+","76s","65s","54s","A4o+","K9o+","Q9o+","J9o+","T9o","98o"],
+      tb:["JJ+","AQs+","AQo+","A5s"],
+      call:[],
+      sizing:"Open (raise-only) <b>$15–18</b>. 3-bet <b>4–4.5&times; the open</b>.",
+      tip:"No gold on purpose: flatting the SB caps you out of position with the BB still live. Never open-limp either. Vs an EP open tighten red to QQ+/AK; vs a BTN steal add TT/ATs/KQs." },
+    { id:"BB", label:"BB", title:"Facing any raise — you close the action",
+      open:[],
+      tb:["JJ+","AQs+","AQo+","A5s"],
+      call:["22+","A2s+","K9s+","QTs+","J9s+","T9s","98s","87s","76s","65s","54s","ATo+","KJo+","QJo","JTo"],
+      sizing:"No open — you close the action. 3-bet <b>4&times; the open</b> (~$60 vs $15). Limped to you? Raise <b>$15 + $3/limper</b> with TT+/AQ+, otherwise check.",
+      tip:"No green: the BB never opens. Vs an EP open red shrinks to QQ+/AK and the offsuit broadways fold. Vs a BTN steal add KTo/QTo/T9o. Multiway for $12 into $50: call anything suited, connected, or paired." },
+  ];
+
+  SEATS.forEach(s=>{
+    s.openSet = expand(s.open);
+    s.tbSet = expand(s.tb);
+    s.callSet = expand(s.call);
+  });
+
+  function combos(h){ return h.length===2 ? 6 : (h.endsWith("s") ? 4 : 12); }
+
+  const pills = document.getElementById("pills");
+  const btns = {};
+  SEATS.forEach(s=>{
+    const b = document.createElement("button");
+    b.className="pill"; b.textContent=s.label; b.setAttribute("role","tab");
+    b.addEventListener("click",()=>select(s.id));
+    pills.appendChild(b);
+    btns[s.id]=b;
+  });
+
+  const grid = document.getElementById("grid");
+  const cells = [];
+  for(let i=0;i<13;i++){
+    for(let j=0;j<13;j++){
+      const d = document.createElement("div");
+      let hand;
+      if(i===j) hand = RANKS[i]+RANKS[j];
+      else if(j>i) hand = RANKS[i]+RANKS[j]+"s";
+      else hand = RANKS[j]+RANKS[i]+"o";
+      d.textContent = hand;
+      d.dataset.hand = hand;
+      grid.appendChild(d);
+      cells.push(d);
+    }
+  }
+
+  const posName=document.getElementById("posName"),
+        posPct=document.getElementById("posPct"),
+        openFill=document.getElementById("openFill"),
+        tbFill=document.getElementById("tbFill"),
+        callFill=document.getElementById("callFill"),
+        openStat=document.getElementById("openStat"),
+        tbStat=document.getElementById("tbStat"),
+        callStat=document.getElementById("callStat"),
+        sizing=document.getElementById("sizing"),
+        tip=document.getElementById("tip");
+
+  function select(id){
+    const s = SEATS.find(x=>x.id===id);
+    Object.keys(btns).forEach(k=>{
+      btns[k].classList.toggle("active",k===id);
+      btns[k].setAttribute("aria-selected",k===id);
+    });
+    let nOpen=0, nTb=0, nCall=0;
+    cells.forEach(c=>{
+      const h=c.dataset.hand;
+      const cb=combos(h);
+      if(s.openSet.has(h)) nOpen+=cb;
+      let cls="fold";
+      if(s.tbSet.has(h)){ cls="tb"; nTb+=cb; }
+      else if(s.callSet.has(h)){ cls="call"; nCall+=cb; }
+      else if(s.openSet.has(h)){ cls="open"; }
+      c.className = "cell "+cls + ((cls!=="fold"&&h.length===2)?" pair":"");
+    });
+    const pOpen=100*nOpen/1326, pTb=100*nTb/1326, pCall=100*nCall/1326;
+    posName.innerHTML = s.label + "<small>" + s.title + "</small>";
+    posPct.textContent = s.openSet.size ? "opens " + pOpen.toFixed(1) + "%" : "defense only";
+    openFill.style.width = pOpen+"%";
+    tbFill.style.width = pTb+"%";
+    callFill.style.width = pCall+"%";
+    openStat.textContent = s.openSet.size ? pOpen.toFixed(1)+"%  ·  "+nOpen+"/1326" : "—";
+    tbStat.textContent = s.tbSet.size ? pTb.toFixed(1)+"%  ·  "+nTb+"/1326" : "—";
+    callStat.textContent = s.callSet.size ? pCall.toFixed(1)+"%  ·  "+nCall+"/1326" : (s.tbSet.size ? "none — 3-bet or fold" : "—");
+    sizing.innerHTML = s.sizing;
+    tip.textContent = s.tip;
+  }
+
+  select("BTN");
+})();
+</script>
+</body>
+</html>
